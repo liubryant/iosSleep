@@ -16,6 +16,7 @@ final class SleepMonitorService: ObservableObject {
     private var lastEventTimeByType: [SleepEventType: Date] = [:]
     private var lastPersistTime = Date.distantPast
     private var recorder: AVAudioRecorder?
+    private var isStarting = false
     private var silenceStart: Date?
     private var wasBreathingAudible = false
 
@@ -32,12 +33,16 @@ final class SleepMonitorService: ObservableObject {
     }
 
     func start() async {
+        guard SleepMembershipSession.shared.isVIPActive, !isMonitoring, !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
         let granted = await requestMicrophoneAccess()
         guard granted else {
             permissionDenied = true
             return
         }
 
+        guard SleepMembershipSession.shared.isVIPActive else { return }
         do {
             try configureAudioSession()
             var session = SleepSession()

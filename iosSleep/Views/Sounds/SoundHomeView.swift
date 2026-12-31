@@ -22,13 +22,19 @@ struct SoundHomeView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var weather = HomeWeather()
+    @StateObject private var feedAds = PangleDrawFeedAdCache()
     @ObservedObject private var membership = SleepMembershipSession.shared
     @State private var selectedCategory: SoundCategory = .whiteNoise
     @State private var vipPrompt: SleepVIPPromptContent?
     @State private var showMembershipAfterPrompt = false
     @State private var showMembership = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: 2)
+    private var columns: [GridItem] {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return [GridItem(.adaptive(minimum: 170), spacing: 16)]
+        }
+        return Array(repeating: GridItem(.flexible(), spacing: 16), count: 2)
+    }
     private let searchResultsAnchor = "sound-search-results"
 
     private var isSearching: Bool {
@@ -74,6 +80,8 @@ struct SoundHomeView: View {
         return sections
     }
 
+    private var adSlotCount: Int { displayedScenes.count / 6 }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { scrollProxy in
@@ -83,9 +91,8 @@ struct SoundHomeView: View {
                         if !isSearching && selectedCategory == .whiteNoise {
                             DailyInspirationCard()
                             mindfulnessSection
-                            if !membership.isVIPActive {
-                                membershipBanner
-                            }
+                            SleepLetterHomeSection()
+                            membershipBanner
                             WellnessHomeSection()
                                 .padding(.top, 8)
                         }
@@ -106,9 +113,12 @@ struct SoundHomeView: View {
                                     soundCard(for: scene)
                                 }
                             }
+                            .onAppear {
+                                feedAds.prefetch(startingAt: section.index)
+                            }
 
                             if section.showsAdAfter {
-                                DrawFeedAdCardView()
+                                DrawFeedAdCardView(slot: section.index, cache: feedAds)
                             }
                         }
                     }
@@ -117,6 +127,20 @@ struct SoundHomeView: View {
                     .padding(.bottom, hasMiniPlayer ? miniPlayerOverlayInset : 0)
                 }
                 .frame(maxWidth: 1100)
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear
+                            .onAppear {
+                                feedAds.updateLayout(width: geometry.size.width - 32, slotCount: adSlotCount)
+                            }
+                            .onChange(of: geometry.size.width) { width in
+                                feedAds.updateLayout(width: width - 32, slotCount: adSlotCount)
+                            }
+                            .onChange(of: adSlotCount) { count in
+                                feedAds.updateLayout(width: geometry.size.width - 32, slotCount: count)
+                            }
+                    }
+                }
                 .frame(maxWidth: .infinity)
             }
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -181,6 +205,37 @@ struct SoundHomeView: View {
         }
     }
 
+    private var membershipBannerMessage: String {
+        guard membership.isVIPActive else { return SleepL10n.text("解锁更多助眠声音与故事") }
+        guard let raw = membership.expiresAt?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return SleepL10n.text("会员权益已生效")
+        }
+        let expiration: String
+        if let date = membership.expirationDate {
+            let formatter = DateFormatter()
+            formatter.locale = .current
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .none
+            expiration = formatter.string(from: date)
+        } else {
+            expiration = raw
+        }
+        return SleepL10n.format("有效期至 {0}", [expiration])
+    }
+
+    private var membershipBannerAction: some View {
+        HStack(spacing: 5) {
+            Text(SleepL10n.text(membership.isVIPActive ? "续费" : "开通会员"))
+                .font(.system(size: membershipBannerFontSize, weight: .medium))
+            Image(systemName: "chevron.right")
+                .flipsForRightToLeftLayoutDirection(true)
+                .font(.caption2.weight(.semibold))
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(SleepMembershipCardStyle.accent)
+        .fixedSize()
+    }
+
     private var membershipBanner: some View {
         Button {
             showMembership = true
@@ -190,28 +245,28 @@ struct SoundHomeView: View {
                     .frame(width: 20, height: 16)
                     .accessibilityHidden(true)
 
-                Text(SleepL10n.text("解锁更多助眠声音与故事"))
-                    .font(.system(size: membershipBannerFontSize))
-                    .foregroundStyle(Color(white: 0.67))
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 4)
-
-                HStack(spacing: 5) {
-                    Text(SleepL10n.text("开通会员"))
-                        .font(.system(size: membershipBannerFontSize, weight: .medium))
-                        .fixedSize()
-                    Image(systemName: "chevron.right")
-                    .flipsForRightToLeftLayoutDirection(true)
-                        .font(.caption2.weight(.semibold))
-                        .accessibilityHidden(true)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        Text(membershipBannerMessage)
+                            .fixedSize()
+                        Spacer(minLength: 4)
+                        membershipBannerAction
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(membershipBannerMessage)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        membershipBannerAction
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
-                .foregroundStyle(Color(red: 0.70, green: 0.64, blue: 0.53))
+                .font(.system(size: membershipBannerFontSize))
+                .foregroundStyle(SleepMembershipCardStyle.title)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .frame(minHeight: 48)
-            .background(Color(white: 0.14), in: RoundedRectangle(cornerRadius: 12))
+            .background(SleepMembershipCardStyle.background, in: RoundedRectangle(cornerRadius: 12))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)

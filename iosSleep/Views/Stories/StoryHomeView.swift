@@ -8,10 +8,12 @@ struct StoryHomeView: View {
     @ObservedObject private var notificationService = StoryNotificationService.shared
     @State private var searchText = ""
     @State private var navigationPath: [StoryItem] = []
+    @ObservedObject private var membership = SleepMembershipSession.shared
+    @State private var vipPrompt: SleepVIPPromptContent?
 
     private var columns: [GridItem] {
         if UIDevice.current.userInterfaceIdiom == .pad {
-            return Array(repeating: GridItem(.flexible(), spacing: 16), count: 2)
+            return [GridItem(.adaptive(minimum: 210), spacing: 16)]
         }
         return [GridItem(.adaptive(minimum: 160), spacing: 16)]
     }
@@ -30,8 +32,10 @@ struct StoryHomeView: View {
         }
 
         // 稳定分组，不改变收藏组和普通组各自原有的推荐顺序。
-        return matches.filter { library.isFavorite($0) }
-            + matches.filter { !library.isFavorite($0) }
+        let free = matches.filter { !$0.requiresVIP }.sorted { $0.index < $1.index }
+        let paid = matches.filter(\.requiresVIP)
+        return free + paid.filter { library.isFavorite($0) }
+            + paid.filter { !library.isFavorite($0) }
     }
 
     var body: some View {
@@ -39,6 +43,7 @@ struct StoryHomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     storySearchBar
+                    SleepLetterHomeSection()
 
                     if library.articlesEnabled {
                         storySection(title: SleepL10n.text("故事推荐"), stories: filteredStories)
@@ -61,8 +66,14 @@ struct StoryHomeView: View {
             .navigationTitle(SleepL10n.text("故事"))
             .navigationDestination(for: StoryItem.self) { story in
                 StoryPlayerView(story: story) { nextStory in
-                    navigationPath = [nextStory]
+                    openStory(nextStory)
                 }
+            }
+        }
+        .modifier(MindfulnessVIPPrompt(prompt: $vipPrompt))
+        .onChange(of: membership.isVIPActive) { active in
+            if !active, navigationPath.last?.requiresVIP == true {
+                navigationPath = []
             }
         }
         .task(id: notificationService.pendingStoryID) {
@@ -98,7 +109,7 @@ struct StoryHomeView: View {
             await library.load()
         }
         guard let story = library.stories.first(where: { $0.id == storyID }) else { return }
-        navigationPath = [story]
+        openStory(story)
         StoryNotificationService.shared.clearPendingStoryID(storyID)
     }
 
@@ -109,9 +120,17 @@ struct StoryHomeView: View {
             await library.load()
         }
         guard let story = library.stories.first(where: { $0.id == storyID }) else { return }
-        navigationPath = [story]
+        openStory(story)
         requestedStoryID = nil
         StoryNotificationService.shared.clearPendingStoryID(storyID)
+    }
+
+    private func openStory(_ story: StoryItem) {
+        if story.requiresVIP && !membership.isVIPActive {
+            vipPrompt = SleepVIPPromptContent(title: story.title, kind: .story)
+        } else {
+            navigationPath = [story]
+        }
     }
 
     private var storySearchBar: some View {
@@ -154,7 +173,7 @@ struct StoryHomeView: View {
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(stories) { story in
                         ZStack(alignment: .bottomTrailing) {
-                            NavigationLink(value: story) {
+                            Button { openStory(story) } label: {
                                 StoryCardView(story: story)
                             }
                             .buttonStyle(.plain)

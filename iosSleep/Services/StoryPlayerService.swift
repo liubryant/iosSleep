@@ -52,6 +52,7 @@ final class StoryPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func toggle(story: StoryItem) {
+        guard !story.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
         if currentStory?.id == story.id, isPlaying {
             pause()
         } else if currentStory?.id == story.id, isSpeechMode {
@@ -67,6 +68,7 @@ final class StoryPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func toggleText(story: StoryItem, text: String) {
+        guard !story.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
         if currentStory?.id == story.id, isPlaying {
             pause()
         } else if currentStory?.id == story.id, isSpeechMode {
@@ -77,6 +79,7 @@ final class StoryPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func playText(story: StoryItem, text: String) {
+        guard !story.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty else { return }
 
@@ -106,11 +109,13 @@ final class StoryPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func play(story: StoryItem) async {
+        guard !story.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [])
             try AVAudioSession.sharedInstance().setActive(true)
 
             let url = try await playableURL(for: story)
+            guard !story.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
 
             speechSynthesizer.stopSpeaking(at: .immediate)
             isSpeechMode = false
@@ -147,6 +152,7 @@ final class StoryPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func resume() {
+        guard let currentStory, !currentStory.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
         if isSpeechMode {
             if speechSynthesizer.isPaused {
                 speechSynthesizer.continueSpeaking()
@@ -163,6 +169,7 @@ final class StoryPlayerService: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func seek(to time: TimeInterval) {
+        guard let currentStory, !currentStory.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
         let boundedTime = max(0, min(time, duration))
         if isSpeechMode {
             currentTime = boundedTime

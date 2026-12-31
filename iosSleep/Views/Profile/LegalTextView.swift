@@ -41,6 +41,8 @@ struct PrivacyAgreementView: View {
             Color.black.opacity(0.45)
                 .ignoresSafeArea()
 
+            GeometryReader { geometry in
+            ScrollView {
             VStack(spacing: 20) {
                 Text(SleepL10n.text("个人信息保护"))
                     .font(.title3.weight(.semibold))
@@ -103,7 +105,11 @@ struct PrivacyAgreementView: View {
             .padding(20)
             .background(Color(.systemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 16))
+            .frame(maxWidth: 560)
             .padding(24)
+            .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+            }
+            }
         }
         .sheet(item: $presentedLegal) { item in
             NavigationStack {

@@ -18,6 +18,7 @@ struct AccountDeletionView: View {
     }
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 22) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 44))
@@ -104,6 +105,9 @@ struct AccountDeletionView: View {
             .disabled(!isCodeValid || isDeleting)
         }
         .padding()
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
+        }
         .navigationTitle(SleepL10n.text("账号与安全"))
         .navigationBarTitleDisplayMode(.inline)
         .appEdgeSwipeBack()

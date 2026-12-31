@@ -5,6 +5,8 @@ struct SleepHomeView: View {
     @EnvironmentObject private var monitor: SleepMonitorService
     @EnvironmentObject private var healthKit: HealthKitService
     @State private var trendRange: SleepTrendRange = .week
+    @ObservedObject private var membership = SleepMembershipSession.shared
+    @State private var vipPrompt: SleepVIPPromptContent?
     @SceneStorage("sleep.home.selectedPage") private var storedPageRawValue = SleepHomePage.start.rawValue
 
     private var selectedPage: SleepHomePage {
@@ -72,6 +74,7 @@ struct SleepHomeView: View {
                 Text(SleepL10n.text("本次睡眠时长不足 2 小时，不会生成睡眠报告。"))
             }
         }
+        .modifier(MindfulnessVIPPrompt(prompt: $vipPrompt))
     }
 
     private var sleepTopBar: some View {
@@ -179,11 +182,16 @@ struct SleepHomeView: View {
                         if let session = monitor.latestSession {
                             Task { await healthKit.save(session: session) }
                         }
-                    } else {
+                    } else if membership.isVIPActive {
                         Task { await monitor.start() }
+                    } else {
+                        vipPrompt = SleepVIPPromptContent(title: SleepL10n.text("睡眠监测"), kind: .sleepMonitoring)
                     }
                 } label: {
-                    Label(monitor.isMonitoring ? SleepL10n.text("结束睡眠") : SleepL10n.text("开始睡眠"), systemImage: monitor.isMonitoring ? "stop.fill" : "play.fill")
+                    HStack(spacing: 8) {
+                        Label(monitor.isMonitoring ? SleepL10n.text("结束睡眠") : SleepL10n.text("开始睡眠"), systemImage: monitor.isMonitoring ? "stop.fill" : "play.fill")
+                        if !monitor.isMonitoring && !membership.isVIPActive { MindfulnessVIPBadge() }
+                    }
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)

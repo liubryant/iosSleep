@@ -23,6 +23,7 @@ final class PangleDrawFeedAdLoader: NSObject, ObservableObject {
     private var didRequest = false
     private var requestedWidth: CGFloat = 0
     private let cardHeight: CGFloat = 164
+    private var imageTask: URLSessionDataTask?
 
     #if canImport(BUAdSDK)
     private var nativeManager: BUNativeAdsManager?
@@ -51,7 +52,7 @@ final class PangleDrawFeedAdLoader: NSObject, ObservableObject {
         } else {
             PangleAdManager.shared.initialize { [weak self] success in
                 DispatchQueue.main.async {
-                    guard let self else { return }
+                    guard let self, !self.isHidden else { return }
                     if success { self.loadNative() } else { self.isHidden = true }
                 }
             }
@@ -59,6 +60,133 @@ final class PangleDrawFeedAdLoader: NSObject, ObservableObject {
         #else
         isHidden = true
         #endif
+    }
+
+    /// Check the SDK's readiness immediately before using an unshown prefetched ad.
+    var canPresentPrefetchedAd: Bool {
+        guard presentation != nil else { return true }
+        #if canImport(BUAdSDK)
+        if let nativeAd { return nativeAd.mediation?.isReady == true }
+        if let templateView { return templateView.isReady }
+        #endif
+        return false
+    }
+
+    func prepareForDisplay() {
+        #if canImport(BUAdSDK)
+        nativeAd?.rootViewController = PangleAdRootViewController.current()
+        templateView?.rootViewController = PangleAdRootViewController.current()
+        #endif
+    }
+
+    func invalidate() {
+        isHidden = true
+        imageTask?.cancel()
+        imageTask = nil
+        presentation?.view.removeFromSuperview()
+        presentation = nil
+        #if canImport(BUAdSDK)
+        nativeAd?.unregisterView()
+        nativeAd = nil
+        let oldNativeManager = nativeManager
+        let oldTemplateManager = templateManager
+        nativeManager = nil
+        templateManager = nil
+        templateView = nil
+        oldNativeManager?.mediation?.destory()
+        oldTemplateManager?.mediation?.destory()
+        #endif
+    }
+}
+
+/// Owns a small, in-memory cache of independent SDK ads for the home feed.
+/// A loaded creative stays tied to its placement index; no UIView is shared between rows.
+@MainActor
+final class PangleDrawFeedAdCache: ObservableObject {
+    private struct Entry {
+        let loader: PangleDrawFeedAdLoader
+        let width: CGFloat
+        let createdAt: Date
+        var lastUsed: Date
+        var hasBeenClaimed = false
+    }
+
+    private let capacity = 6
+    private let prefetchCount = 2
+    private let cacheLifetime: TimeInterval = 120
+    private let failureBackoff: TimeInterval = 30
+    private var entries: [Int: Entry] = [:]
+    private var visibleSlots: Set<Int> = []
+    private var width: CGFloat = 0
+    private var slotCount = 0
+
+    func updateLayout(width: CGFloat, slotCount: Int) {
+        guard width.isFinite, width > 0 else { return }
+        self.width = width
+        self.slotCount = slotCount
+        let obsolete = entries.keys.filter { $0 > slotCount && !visibleSlots.contains($0) }
+        obsolete.forEach(remove)
+        prefetch(startingAt: 1)
+    }
+
+    func prefetch(startingAt index: Int) {
+        guard width > 0, index <= slotCount,
+              ConsentStore.agreementAccepted, !AppConstants.isAdDisabled else { return }
+        let last = min(slotCount, index + prefetchCount - 1)
+        for slot in max(1, index)...last {
+            if visibleSlots.contains(slot) { continue }
+            _ = entry(for: slot, width: width, claiming: false)
+        }
+    }
+
+    func acquire(slot: Int, width: CGFloat) -> PangleDrawFeedAdLoader {
+        visibleSlots.insert(slot)
+        let loader = entry(for: slot, width: max(width, 150), claiming: true)
+        loader.prepareForDisplay()
+        prefetch(startingAt: slot + 1)
+        return loader
+    }
+
+    func release(slot: Int) {
+        visibleSlots.remove(slot)
+        if slot > slotCount { remove(slot) }
+        trimCache()
+    }
+
+    private func entry(for slot: Int, width: CGFloat, claiming: Bool) -> PangleDrawFeedAdLoader {
+        let now = Date()
+        if var existing = entries[slot] {
+            let age = now.timeIntervalSince(existing.createdAt)
+            let expired = age >= (existing.loader.isHidden ? failureBackoff : cacheLifetime)
+            let resized = abs(existing.width - width) > 50
+            let invalid = claiming && !existing.hasBeenClaimed && !existing.loader.canPresentPrefetchedAd
+            if !expired && !resized && !invalid {
+                existing.lastUsed = now
+                if claiming { existing.hasBeenClaimed = true }
+                entries[slot] = existing
+                return existing.loader
+            }
+            remove(slot)
+        }
+
+        let loader = PangleDrawFeedAdLoader()
+        entries[slot] = Entry(loader: loader, width: width, createdAt: now, lastUsed: now, hasBeenClaimed: claiming)
+        trimCache(protecting: slot)
+        loader.loadIfNeeded(width: width)
+        return loader
+    }
+
+    private func trimCache(protecting slot: Int? = nil) {
+        while entries.count > capacity {
+            let oldest = entries.keys.filter { !visibleSlots.contains($0) && $0 != slot }
+                .min { entries[$0]!.lastUsed < entries[$1]!.lastUsed }
+            guard let oldest else { return }
+            remove(oldest)
+        }
+    }
+
+    private func remove(_ slot: Int) {
+        entries.removeValue(forKey: slot)?.loader.invalidate()
     }
 }
 
@@ -98,18 +226,14 @@ extension PangleDrawFeedAdLoader: @preconcurrency BUMNativeAdsManagerDelegate, @
     }
 
     private func hideAd(reason: String) {
-        isHidden = true
-        presentation = nil
-        nativeAd?.unregisterView()
-        nativeAd = nil
-        let previousManager = nativeManager
-        nativeManager = nil
-        previousManager?.mediation?.destory()
+        invalidate()
         print("csjad draw_feed_hidden slotID=\(slotID), reason=\(reason)")
     }
 
     private func loadTemplate(reason: String) {
         guard templateManager == nil, !isHidden else { return }
+        imageTask?.cancel()
+        imageTask = nil
         presentation = nil
         nativeAd?.unregisterView()
         nativeAd = nil
@@ -143,6 +267,29 @@ extension PangleDrawFeedAdLoader: @preconcurrency BUMNativeAdsManagerDelegate, @
         ad.rootViewController = PangleAdRootViewController.current()
         ad.registerContainer(canvas, withClickableViews: [canvas.callToActionBtn])
         canvas.registerClickableViews([canvas.callToActionBtn])
+        // The ad is not usable until its image is decoded. Prefetch the asset as well.
+        if canvas.mediaView == nil, canvas.imageView.image == nil,
+           let url = canvas.data?.imageAry?.first?.imageURL.flatMap({ URL(string: $0) }) {
+            imageTask = URLSession.shared.dataTask(with: url) { [weak self, weak ad, weak canvas] bytes, _, _ in
+                let image = bytes.flatMap { UIImage(data: $0) }
+                DispatchQueue.main.async {
+                    guard let self, let ad, let canvas, self.nativeAd === ad, !self.isHidden else { return }
+                    self.imageTask = nil
+                    guard let image else {
+                        self.loadTemplate(reason: "Creative image could not be loaded")
+                        return
+                    }
+                    canvas.imageView.image = image
+                    self.presentNativeCanvas(canvas)
+                }
+            }
+            imageTask?.resume()
+        } else {
+            presentNativeCanvas(canvas)
+        }
+    }
+
+    private func presentNativeCanvas(_ canvas: BUMCanvasView) {
         presentation = Presentation(
             view: canvas,
             size: CGSize(width: requestedWidth, height: cardHeight),
@@ -236,19 +383,6 @@ extension PangleDrawFeedAdLoader: @preconcurrency BUMNativeAdsManagerDelegate, @
                 media.topAnchor.constraint(equalTo: mediaArea.topAnchor),
                 media.bottomAnchor.constraint(equalTo: mediaArea.bottomAnchor)
             ])
-            if let imageURL, canvas.imageView.image == nil {
-                URLSession.shared.dataTask(with: imageURL) { [weak self, weak imageView = canvas.imageView] bytes, _, _ in
-                    let image = bytes.flatMap { UIImage(data: $0) }
-                    DispatchQueue.main.async {
-                        guard let self, let imageView else { return }
-                        if let image {
-                            imageView.image = image
-                        } else {
-                            self.loadTemplate(reason: "Creative image could not be loaded")
-                        }
-                    }
-                }.resume()
-            }
         }
         return true
     }
@@ -288,9 +422,7 @@ extension PangleDrawFeedAdLoader: @preconcurrency BUMNativeAdsManagerDelegate, @
 
     func nativeExpressAdView(_ view: BUNativeExpressAdView, dislikeWithReason filterWords: [BUDislikeWords]) {
         guard templateView === view else { return }
-        presentation = nil
-        templateView = nil
-        isHidden = true
+        hideAd(reason: "Template ad dismissed")
     }
 
     private func muteAdMedia(in view: UIView) {

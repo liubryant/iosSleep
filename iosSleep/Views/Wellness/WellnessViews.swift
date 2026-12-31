@@ -194,10 +194,12 @@ struct WellnessDestinationView: View {
 struct WellnessHubView: View {
     @ObservedObject private var history = WellnessHistoryStore.shared
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
-    ]
+    private var columns: [GridItem] {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return [GridItem(.adaptive(minimum: 210), spacing: 12)]
+        }
+        return [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    }
 
     var body: some View {
         ZStack {
@@ -234,6 +236,8 @@ struct WellnessHubView: View {
                 }
                 .padding(16)
                 .padding(.bottom, 30)
+                .frame(maxWidth: 1100)
+                .frame(maxWidth: .infinity)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -781,6 +785,8 @@ struct WellnessHistoryView: View {
                     }
                     .padding(16)
                     .padding(.bottom, 28)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -932,6 +938,8 @@ struct WellnessRecordDetailView: View {
                 }
                 .padding(16)
                 .padding(.bottom, 28)
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { WellnessTopBar(title: record.title) }
@@ -989,6 +997,8 @@ struct HealthSleepInsightView: View {
                 }
                 .padding(16)
                 .padding(.bottom, 28)
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { WellnessTopBar(title: SleepL10n.text("睡眠洞察")) }
@@ -1401,6 +1411,8 @@ struct ConnectedHealthDevicesView: View {
                 }
                 .padding(16)
                 .padding(.bottom, 28)
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) { WellnessTopBar(title: SleepL10n.text("智能设备")) }

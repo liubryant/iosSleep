@@ -8,6 +8,7 @@ struct MainTabView: View {
     @EnvironmentObject private var storyLibrary: StoryLibrary
     @EnvironmentObject private var settings: AppSettings
     @ObservedObject private var storyNotificationService = StoryNotificationService.shared
+    @ObservedObject private var membership = SleepMembershipSession.shared
     // 使用场景级状态保存当前栏目。Duo 在外屏、内屏之间切换显示区域时，
     // 即使系统重新计算根布局，也会继续停留在用户正在浏览的页面。
     @SceneStorage("main.selectedTab") private var selectedTab = 0
@@ -40,6 +41,9 @@ struct MainTabView: View {
             }
         }
         .sleepDuoContinuityTransition()
+        .onChange(of: membership.isVIPActive) { active in
+            if !active, storyPlayer.currentStory?.requiresVIP == true { storyPlayer.stop() }
+        }
         .onChange(of: player.currentScene?.id) { id in
             guard id != nil else { return }
             if storyPlayer.currentStory != nil { storyPlayer.stop() }
@@ -162,7 +166,7 @@ struct MainTabView: View {
     }
 
     private var showsMindfulnessMiniPlayer: Bool {
-        mindfulnessPlayer.currentTrack != nil && selectedTab == 0
+        mindfulnessPlayer.currentTrack != nil && (selectedTab == 0 || mindfulnessPlayer.currentTrack?.id.hasPrefix("letter-") == true)
             && !isMindfulnessFlowVisible && !isMindfulnessDetailVisible
     }
 
@@ -225,7 +229,7 @@ struct MainTabView: View {
             // 否则 553 篇散文永远没有机会被选中。
             guard let story = randomItem(
                 excluding: storyPlayer.currentStory?.id,
-                from: storyLibrary.stories
+                from: storyLibrary.stories.filter { !$0.requiresVIP || membership.isVIPActive }
             ) else { return }
             // 与通知点击共用同一条持久路由：先保存明确的故事 ID，
             // StoryHomeView 加载完成后再消费，不依赖瞬时事件的到达时机。

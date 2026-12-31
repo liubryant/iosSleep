@@ -45,6 +45,21 @@ struct StoryPlayerView: View {
 
                 let coverSize = responsiveCoverSize(for: proxy.size)
 
+                if proxy.size.width >= 760 && proxy.size.width > proxy.size.height {
+                    HStack(spacing: 24) {
+                        VStack(spacing: 22) {
+                            RotatingStoryCover(story: story, isPlaying: isPlayingThis, shouldReset: shouldResetCover)
+                                .frame(width: min(240, max(100, proxy.size.height * 0.35)),
+                                       height: min(240, max(100, proxy.size.height * 0.35)))
+                            playerControls
+                        }
+                        .frame(maxWidth: 420)
+                        storyReadingPanel
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 1120)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                } else {
                 VStack(spacing: proxy.size.height < 600 ? 8 : 14) {
                     RotatingStoryCover(
                         story: story,
@@ -55,20 +70,7 @@ struct StoryPlayerView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, proxy.size.height < 600 ? 2 : 8)
 
-                    StoryPlaybackTextView(
-                        text: storyText.isEmpty ? SleepL10n.text("暂无故事正文") : storyText,
-                        currentTime: isCurrent ? player.currentTime : 0,
-                        duration: isCurrent ? player.duration : 0
-                    )
-                    .frame(maxWidth: .infinity)
-                    .frame(maxHeight: .infinity)
-                    .layoutPriority(1)
-                    .background(Color.black.opacity(0.16))
-                    .clipShape(RoundedRectangle(cornerRadius: 22))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 22)
-                            .stroke(.white.opacity(0.16), lineWidth: 1)
-                    }
+                    storyReadingPanel
                     .padding(.horizontal, proxy.size.width < 350 ? 12 : 20)
                     .frame(maxWidth: 820)
 
@@ -78,6 +80,7 @@ struct StoryPlayerView: View {
                         .padding(.bottom, proxy.size.height < 600 ? 4 : 12)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
+                }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
@@ -95,6 +98,7 @@ struct StoryPlayerView: View {
         }
         .preference(key: StoryDetailVisibilityPreferenceKey.self, value: true)
         .task(id: story.id) {
+            guard !story.requiresVIP || SleepMembershipSession.shared.isVIPActive else { return }
             loadStoryText()
             if audioPlayer.currentScene != nil {
                 audioPlayer.stop()
@@ -113,6 +117,19 @@ struct StoryPlayerView: View {
             guard notification.object as? String == story.id else { return }
             playNextStory()
         }
+    }
+
+    private var storyReadingPanel: some View {
+        StoryPlaybackTextView(
+            text: storyText.isEmpty ? SleepL10n.text("暂无故事正文") : storyText,
+            currentTime: isCurrent ? player.currentTime : 0,
+            duration: isCurrent ? player.duration : 0
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .layoutPriority(1)
+        .background(Color.black.opacity(0.16))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay { RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.16), lineWidth: 1) }
     }
 
     private var sleepTimerMenu: some View {
@@ -263,7 +280,7 @@ struct StoryPlayerView: View {
     }
 
     private func playNextStory() {
-        let stories = storyLibrary.stories
+        let stories = storyLibrary.stories.filter { !$0.requiresVIP || SleepMembershipSession.shared.isVIPActive }
         guard stories.count > 1 else { return }
 
         let nextStory: StoryItem?

@@ -51,6 +51,9 @@ struct StoryCardView: View {
         .aspectRatio(4.0 / 3.0, contentMode: .fit)
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 10))
+        .overlay(alignment: .topLeading) {
+            if story.requiresVIP { MindfulnessVIPBadge().padding(8) }
+        }
         .overlay(alignment: .bottomTrailing) {
             if player.currentStory?.id == story.id {
                 Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "pause.fill")

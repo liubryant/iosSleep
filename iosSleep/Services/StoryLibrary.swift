@@ -23,7 +23,9 @@ final class StoryLibrary: ObservableObject {
         articlesEnabled = enabled
         let articles = enabled ? (decodeResource("contemporary_articles") ?? []) : []
         if enabled {
-            stories = (bundledStories + articles).shuffled()
+            let combined = bundledStories + articles
+            stories = combined.filter { !$0.requiresVIP }.sorted { $0.index < $1.index }
+                + combined.filter(\.requiresVIP).shuffled()
         } else {
             stories = bundledStories.sorted { $0.index < $1.index }
         }

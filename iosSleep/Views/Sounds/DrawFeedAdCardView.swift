@@ -2,14 +2,45 @@ import SwiftUI
 import UIKit
 
 struct DrawFeedAdCardView: View {
-    @StateObject private var loader = PangleDrawFeedAdLoader()
+    let slot: Int
+    let cache: PangleDrawFeedAdCache
+    @State private var loader: PangleDrawFeedAdLoader?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let loader {
+                DrawFeedAdContent(loader: loader)
+            } else {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color(.secondarySystemBackground))
+                    .aspectRatio(2.2, contentMode: .fit)
+            }
+        }
+        .background {
+            GeometryReader { geometry in
+                Color.clear.onAppear {
+                    if loader == nil {
+                        loader = cache.acquire(slot: slot, width: geometry.size.width)
+                    }
+                }
+            }
+        }
+        .onDisappear {
+            cache.release(slot: slot)
+            loader = nil
+        }
+    }
+}
+
+private struct DrawFeedAdContent: View {
+    @ObservedObject var loader: PangleDrawFeedAdLoader
 
     var body: some View {
         Group {
             if loader.isHidden {
                 EmptyView()
             } else {
-                GeometryReader { proxy in
+                GeometryReader { _ in
                     Group {
                         if let presentation = loader.presentation {
                             NativeAdRepresentable(presentation: presentation)
@@ -33,9 +64,6 @@ struct DrawFeedAdCardView: View {
                                 }
                         }
                     }
-                    .onAppear {
-                        loader.loadIfNeeded(width: max(proxy.size.width, 150))
-                    }
                 }
                 .aspectRatio(adAspectRatio, contentMode: .fit)
             }
@@ -58,6 +86,10 @@ private struct NativeAdRepresentable: UIViewRepresentable {
     func updateUIView(_ uiView: AdContainerView, context: Context) {
         uiView.show(presentation)
     }
+
+    static func dismantleUIView(_ uiView: AdContainerView, coordinator: ()) {
+        uiView.detach()
+    }
 }
 
 private final class AdContainerView: UIView {
@@ -65,11 +97,18 @@ private final class AdContainerView: UIView {
 
     func show(_ presentation: PangleDrawFeedAdLoader.Presentation) {
         guard self.presentation?.view !== presentation.view else { return }
-        self.presentation?.view.removeFromSuperview()
+        detach()
         self.presentation = presentation
         clipsToBounds = true
         addSubview(presentation.view)
         setNeedsLayout()
+    }
+
+    func detach() {
+        if let view = presentation?.view, view.superview === self {
+            view.removeFromSuperview()
+        }
+        presentation = nil
     }
 
     override func layoutSubviews() {

@@ -162,6 +162,10 @@ final class SleepMembershipSession: ObservableObject {
         }
     }
 
+    var expirationDate: Date? {
+        expiresAt.flatMap(Self.serverDate(from:))
+    }
+
     var userAccessToken: String? {
         keychain.string(for: Self.userTokenAccount)
     }

@@ -21,6 +21,7 @@ struct SetPasswordView: View {
     }
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 22) {
             VStack(spacing: 8) {
                 Text(SleepL10n.text("修改登录密码"))
@@ -100,6 +101,9 @@ struct SetPasswordView: View {
             Spacer()
         }
         .padding()
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
+        }
         .navigationTitle(SleepL10n.text("修改密码"))
         .navigationBarTitleDisplayMode(.inline)
         .appEdgeSwipeBack()

@@ -38,6 +38,9 @@ struct StoryItem: Codable, Identifiable, Hashable {
     var storyTextFile: String { textFile ?? "story.txt" }
     var isArticle: Bool { index >= 1000 || textFile != nil }
 
+    /// The first two bundled stories remain free regardless of sorting or filtering.
+    var requiresVIP: Bool { id != "story_001" && id != "story_002" }
+
     enum CodingKeys: String, CodingKey {
         case id, index, directory, title, author, summary, coverFile, audioFile
         case textFile, duration, isBundled

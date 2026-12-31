@@ -371,7 +371,11 @@ struct MindfulnessHomeView: View {
                     NavigationLink {
                         VoiceCharactersView()
                     } label: {
-                        Label(SleepL10n.text("认识声音人物"), systemImage: "person.2.fill")
+                        HStack(alignment: .center, spacing: 5) {
+                            Image(systemName: "person.2.fill")
+                                .frame(width: 16, height: 16, alignment: .center)
+                            Text(verbatim: SleepL10n.text("认识声音人物"))
+                        }
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Color(red: 0.37, green: 0.31, blue: 0.53))
                             .padding(.horizontal, 10)

@@ -223,7 +223,7 @@ struct ProfileView: View {
         }
         .padding(.horizontal, 18)
         .frame(height: isPad ? 136 : 116)
-        .background(accountCardBackground)
+        .background(SleepMembershipCardStyle.background)
         .clipShape(RoundedRectangle(cornerRadius: 24))
         .overlay {
             RoundedRectangle(cornerRadius: 24)
@@ -307,18 +307,10 @@ struct ProfileView: View {
             .padding(.bottom, 14)
         }
         .frame(height: isPad ? 158 : 134)
-        .background(accountCardBackground)
+        .background(SleepMembershipCardStyle.background)
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .contentShape(RoundedRectangle(cornerRadius: 22))
         .onTapGesture { showingMembership = true }
-    }
-
-    private var accountCardBackground: LinearGradient {
-        LinearGradient(
-            colors: [Color(profileHex: "#241B18"), Color(profileHex: "#3B2920"), Color(profileHex: "#5A402B")],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
     }
 
     private func vipBenefit(_ title: String) -> some View {
@@ -373,24 +365,22 @@ private struct SleepAccountManagementDialog: View {
     var body: some View {
         GeometryReader { proxy in
             let isCompact = proxy.size.width < 560
-            let dialogHeight = isCompact
-                ? min(max(proxy.size.height * 0.62, 440), proxy.size.height - 20)
-                : min(max(proxy.size.height * 0.62, 420), 500)
 
             ZStack {
                 Color.black.opacity(0.18)
                     .ignoresSafeArea()
                     .onTapGesture { dismiss() }
 
+                ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .center, spacing: 12) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(SleepL10n.text("账号管理"))
                                 .font(.system(size: 22, weight: .bold))
-                                .foregroundStyle(Color(red: 0.067, green: 0.094, blue: 0.153))
+                                .foregroundStyle(.primary)
                             Text(SleepL10n.text("管理当前登录账号"))
                                 .font(.system(size: 13))
-                                .foregroundStyle(Color(red: 0.42, green: 0.45, blue: 0.50))
+                                .foregroundStyle(.secondary)
                         }
 
                         Spacer()
@@ -398,7 +388,7 @@ private struct SleepAccountManagementDialog: View {
                         Button { dismiss() } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(.black)
+                                .foregroundStyle(.primary)
                                 .frame(width: 34, height: 34)
                                 .contentShape(Rectangle())
                         }
@@ -429,7 +419,7 @@ private struct SleepAccountManagementDialog: View {
                                 .foregroundStyle(Color(red: 0.086, green: 0.63, blue: 0.42))
                             Text(verbatim: SleepL10n.text(maskedPhone))
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.067, green: 0.094, blue: 0.153))
+                                .foregroundStyle(.primary)
                         }
 
                         Spacer()
@@ -440,11 +430,11 @@ private struct SleepAccountManagementDialog: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 82)
-                    .background(Color(red: 0.969, green: 0.961, blue: 1.0))
+                    .background(Color(.tertiarySystemGroupedBackground))
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay {
                         RoundedRectangle(cornerRadius: 14)
-                            .stroke(Color(red: 0.91, green: 0.89, blue: 1.0), lineWidth: 1)
+                            .stroke(Color(.separator), lineWidth: 1)
                     }
                     .padding(.top, 26)
 
@@ -461,10 +451,10 @@ private struct SleepAccountManagementDialog: View {
                     .flipsForRightToLeftLayoutDirection(true)
                                 .font(.system(size: 12, weight: .bold))
                         }
-                        .foregroundStyle(Color(red: 0.76, green: 0.25, blue: 0.047))
+                        .foregroundStyle(Color.orange)
                         .padding(.horizontal, 16)
                         .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(Color(red: 1.0, green: 0.97, blue: 0.95))
+                        .background(Color.orange.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                         .overlay {
                             RoundedRectangle(cornerRadius: 12)
@@ -501,9 +491,9 @@ private struct SleepAccountManagementDialog: View {
                     } label: {
                         Text(SleepL10n.text("退出登录"))
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundStyle(Color(red: 0.76, green: 0.25, blue: 0.047))
+                            .foregroundStyle(Color.orange)
                             .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(Color(red: 0.94, green: 0.92, blue: 0.89))
+                            .background(Color.orange.opacity(0.08))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 12)
@@ -516,9 +506,10 @@ private struct SleepAccountManagementDialog: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 28)
-                .frame(maxWidth: isCompact ? proxy.size.width - 20 : min(proxy.size.width - 48, 520))
-                .frame(height: dialogHeight)
-                .background(.white)
+                }
+                .frame(maxWidth: max(1, min(proxy.size.width - (isCompact ? 20 : 48), 520)))
+                .frame(height: min(460, max(1, proxy.size.height - 32)))
+                .background(Color(.secondarySystemGroupedBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 .shadow(color: .black.opacity(0.14), radius: 18, x: 0, y: 8)
                 .padding(isCompact ? 8 : 24)
@@ -549,6 +540,19 @@ private struct SleepAccountManagementDialog: View {
         guard phone.count >= 7 else { return phone }
         return String(phone.prefix(3)) + " **** " + String(phone.suffix(4))
     }
+}
+
+enum SleepMembershipCardStyle {
+    static var background: LinearGradient {
+        LinearGradient(
+            colors: [Color(profileHex: "#241B18"), Color(profileHex: "#3B2920"), Color(profileHex: "#5A402B")],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+
+    static let title = Color(profileHex: "#FFF2D2")
+    static let accent = Color(profileHex: "#EECC9A")
 }
 
 private extension Color {

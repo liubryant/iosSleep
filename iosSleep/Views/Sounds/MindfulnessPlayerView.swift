@@ -50,6 +50,7 @@ struct MindfulnessTrack: Identifiable {
         case Self.quickSleep.id: return 22
         case Self.examSleep.id: return 13
         default:
+            if id.hasPrefix("letter-"), let index = Int(id.split(separator: "-").last ?? "") { return index }
             guard id.hasPrefix("remote-"), let remoteID = Int(id.dropFirst("remote-".count)) else { return nil }
             return MindfulnessCover.remoteIndex(for: remoteID)
         }
@@ -522,7 +523,7 @@ final class MindfulnessAudioPlayer: NSObject, ObservableObject, AVAudioPlayerDel
             self.track = track
             currentTrack = track
             newPlayer.delegate = self
-            newPlayer.numberOfLoops = -1
+            newPlayer.numberOfLoops = track.id.hasPrefix("letter-") ? 0 : -1
             newPlayer.prepareToPlay()
             audioPlayer = newPlayer
             duration = newPlayer.duration

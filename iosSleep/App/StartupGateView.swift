@@ -65,8 +65,7 @@ struct StartupGateView: View {
         guard !didStartFlow else { return }
         didStartFlow = true
 
-        // 暂时关闭开屏广告；SDK 仍会初始化，其他广告位不受影响。
-        sdkManager.startIfAllowed(showSplash: false) {
+        sdkManager.startIfAllowed(showSplash: true) {
             Task { @MainActor in
                 isReadyForHome = true
             }

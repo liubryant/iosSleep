@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		FCA271631222492B80800001 /* SleepLettersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA271631222492B80800002 /* SleepLettersView.swift */; };
 		190F193AF4BF44F099D9569D /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 699379AC13264908BED3267B; };
 		D953A4B784714B29A6020001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D953A4B784714B29A6020002; };
 		873D5390ABDECD6B12DAC0B5 /* StoryHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38505D50A34701C02B1488D /* StoryHomeView.swift */; };
@@ -72,6 +73,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		FCA271631222492B80800002 /* SleepLettersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepLettersView.swift; sourceTree = "<group>"; };
 		699379AC13264908BED3267B /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		D953A4B784714B29A6020002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		43BA3CF4A377BC8133536DBD /* StoryPlayerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryPlayerView.swift; sourceTree = "<group>"; };
@@ -261,6 +263,7 @@
 				BF0000010000000000000125 /* DrawFeedAdCardView.swift */,
 				A81700000000000000000002 /* MindfulnessPlayerView.swift */,
 				A81700000000000000000004 /* MindfulnessHomeView.swift */,
+				FCA271631222492B80800002 /* SleepLettersView.swift */,
 				A91000000000000000000002 /* VoiceCharactersView.swift */,
 			);
 			path = Sounds;
@@ -527,6 +530,7 @@
 				D388D6D13200371F59D8F957 /* StoryPlayerView.swift in Sources */,
 				A81700000000000000000001 /* MindfulnessPlayerView.swift in Sources */,
 				A81700000000000000000003 /* MindfulnessHomeView.swift in Sources */,
+				FCA271631222492B80800001 /* SleepLettersView.swift in Sources */,
 				A90000000000000000000001 /* SleepMembershipService.swift in Sources */,
 				A90000000000000000000002 /* SleepStoreKitService.swift in Sources */,
 				A90000000000000000000003 /* SleepMembershipView.swift in Sources */,
@@ -661,7 +665,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = iosSleep/iosSleep.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = MF7G4UB9D9;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -685,12 +689,12 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.cjym.timesleep;
 				PRODUCT_NAME = "时光睡眠";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -702,7 +706,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
 				CODE_SIGN_ENTITLEMENTS = iosSleep/iosSleep.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = MF7G4UB9D9;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -726,12 +730,12 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				PRODUCT_BUNDLE_IDENTIFIER = cn.cjym.timesleep;
 				PRODUCT_NAME = "时光睡眠";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};

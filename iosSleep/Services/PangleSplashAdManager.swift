@@ -85,7 +85,8 @@ final class PangleSplashAdManager: NSObject {
         print("csjad splash_load_start appID=\(AppConstants.pangleAppID), slotID=\(slotID), timeout=\(tolerateTimeout)")
         let slotAd = BUAdSlot()
         slotAd.id = slotID
-        splashAd = BUSplashAd(slot: slotAd, adSize: UIScreen.main.bounds.size)
+        let adSize = rootViewController()?.view.bounds.size ?? UIScreen.main.bounds.size
+        splashAd = BUSplashAd(slot: slotAd, adSize: adSize)
         splashAd?.delegate = self
         splashAd?.tolerateTimeout = tolerateTimeout
         splashAd?.loadData()

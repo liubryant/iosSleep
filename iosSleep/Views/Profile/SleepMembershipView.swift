@@ -164,8 +164,12 @@ struct SleepMembershipView: View {
                         tipsCard
                     }
                     .padding(.bottom, 18)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                 }
                 bottomArea
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
             }
         }
         .appEdgeSwipeBack()
@@ -302,6 +306,10 @@ struct SleepMembershipView: View {
             HStack(spacing: 0) {
                 benefit(icon: "figure.mind.and.body", title: SleepL10n.text("全部正念冥想"), subtitle: SleepL10n.text("VIP 内容畅听"))
                 benefit(icon: "waveform", title: SleepL10n.text("全部助眠声音"), subtitle: SleepL10n.text("会员全部解锁"))
+                benefit(icon: "book.fill", title: SleepL10n.text("全部睡前故事"), subtitle: SleepL10n.text("VIP 内容畅听"))
+            }
+            HStack(spacing: 0) {
+                benefit(icon: "moon.zzz.fill", title: SleepL10n.text("睡眠监测"), subtitle: SleepL10n.text("会员全部解锁"))
                 benefit(icon: "sparkles", title: SleepL10n.text("内容持续更新"), subtitle: SleepL10n.text("更多会员音频"))
             }
         }
@@ -618,12 +626,16 @@ struct SleepMembershipDiamond: View {
 enum SleepVIPContentKind {
     case mindfulness
     case sound
+    case story
+    case sleepMonitoring
     case mbti
 
     var title: String {
         switch self {
         case .mindfulness: return "VIP 专享正念"
         case .sound: return "VIP 专享声音"
+        case .story: return "VIP 专享故事"
+        case .sleepMonitoring: return "VIP 专享睡眠监测"
         case .mbti: return "解锁完整 MBTI 分析"
         }
     }
@@ -632,6 +644,8 @@ enum SleepVIPContentKind {
         switch self {
         case .mindfulness: return "wind"
         case .sound: return "waveform"
+        case .story: return "book.fill"
+        case .sleepMonitoring: return "moon.zzz.fill"
         case .mbti: return "chart.bar.xaxis"
         }
     }
@@ -640,6 +654,8 @@ enum SleepVIPContentKind {
         switch self {
         case .mindfulness: return "正念冥想内容"
         case .sound: return "全部助眠声音"
+        case .story: return "全部睡前故事"
+        case .sleepMonitoring: return "睡眠监测"
         case .mbti: return "完整人格报告"
         }
     }
@@ -648,12 +664,15 @@ enum SleepVIPContentKind {
         switch self {
         case .mindfulness: return "畅听会员专享的引导练习与冥想课程"
         case .sound: return "畅听会员专享的助眠声音"
+        case .story: return "畅听全部睡前故事与精选文章"
+        case .sleepMonitoring: return "记录睡眠声音并生成睡眠报告"
         case .mbti: return "人格类型、四维偏好强度、完整人格解读"
         }
     }
 
     func prompt(for contentTitle: String) -> String {
         if self == .mbti { return "你的 MBTI 测评已完成，开通会员即可查看结果。" }
+        if self == .sleepMonitoring { return SleepL10n.text("开通会员即可开始睡眠监测") }
         let title = contentTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         return title.isEmpty ? SleepL10n.text("开通会员即可播放") : SleepL10n.format("开通会员即可播放「{0}」", [String(describing: title)])
     }
@@ -673,100 +692,136 @@ struct SleepVIPUpgradeSheet: View {
     let onCancel: () -> Void
 
     private let gold = Color(red: 0.97, green: 0.80, blue: 0.47)
+    private let secondaryText = Color(red: 0.80, green: 0.73, blue: 0.64)
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-                benefit
-                actions
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 22) {
+                    header
+                    benefit
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 24)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 28)
-            .padding(.bottom, 12)
-            .frame(maxWidth: 460)
-            .frame(maxWidth: .infinity)
+            .scrollIndicators(.hidden)
+
+            actions
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 14)
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity)
         }
         .background(sheetBackground.ignoresSafeArea())
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(320), .large])
-        .presentationDragIndicator(.visible)
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(440), .large])
+        .presentationDragIndicator(.hidden)
     }
 
     private var sheetBackground: some View {
         LinearGradient(
-            colors: [Color(red: 0.16, green: 0.12, blue: 0.09), Color(white: 0.08)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
+            colors: [Color(red: 0.22, green: 0.16, blue: 0.11), Color(red: 0.075, green: 0.06, blue: 0.055)],
+            startPoint: .top,
+            endPoint: .bottom
         )
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
+        VStack(spacing: 9) {
             SleepMembershipDiamond()
-                .frame(width: 24, height: 19)
-                .frame(width: 38, height: 38)
-                .background(gold.opacity(0.13), in: RoundedRectangle(cornerRadius: 12))
+                .frame(width: 38, height: 30)
+                .frame(width: 64, height: 64)
+                .background(gold.opacity(0.12), in: RoundedRectangle(cornerRadius: 20))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20)
+                        .strokeBorder(gold.opacity(0.25), lineWidth: 1)
+                }
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(SleepL10n.text("时光睡眠会员"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(gold)
-                Text(verbatim: SleepL10n.text(contentKind.title))
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                Text(SleepL10n.text(contentKind.prompt(for: contentTitle)))
-                    .font(.subheadline)
-                    .foregroundStyle(Color(white: 0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(SleepL10n.text("时光睡眠会员"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(gold)
+
+            Text(verbatim: SleepL10n.text(contentKind.title))
+                .font(.title2.weight(.bold))
+                .foregroundStyle(SleepMembershipCardStyle.title)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(SleepL10n.text(contentKind.prompt(for: contentTitle)))
+                .font(.subheadline)
+                .foregroundStyle(secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
     }
 
     private var benefit: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 14) {
             Image(systemName: contentKind.benefitIcon)
-                .font(.body.weight(.semibold))
+                .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(gold)
-                .frame(width: 26)
+                .frame(width: 46, height: 46)
+                .background(gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
+
+            VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: SleepL10n.text(contentKind.benefitTitle))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(SleepMembershipCardStyle.title)
                 Text(verbatim: SleepL10n.text(contentKind.benefitDetail))
                     .font(.footnote)
-                    .foregroundStyle(Color(white: 0.72))
+                    .foregroundStyle(secondaryText)
             }
+            .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        .background(gold.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(gold.opacity(0.17), lineWidth: 1)
+        }
     }
 
     private var actions: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 10) {
             Button(action: onUpgrade) {
                 Text(SleepL10n.text("立即开通会员"))
                     .font(.headline)
                     .foregroundStyle(Color(red: 0.20, green: 0.12, blue: 0.06))
+                    .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(gold, in: RoundedRectangle(cornerRadius: 13))
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background {
+                        LinearGradient(colors: [Color(red: 1, green: 0.91, blue: 0.74), gold],
+                                       startPoint: .leading, endPoint: .trailing)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
 
             Button(action: onCancel) {
                 Text(SleepL10n.text("稍后再说"))
-                    .font(.subheadline)
-                    .foregroundStyle(Color(white: 0.72))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(SleepMembershipCardStyle.accent)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .contentShape(Rectangle())
+                    .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(gold.opacity(0.24), lineWidth: 1)
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
         }
+        .multilineTextAlignment(.center)
     }
 }
 
